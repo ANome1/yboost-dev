@@ -1,0 +1,4 @@
+# Lance tout le projet : base Postgres + API (port 8000) + front (port 5173)
+include:
+  - backend/docker-compose.yml
+  - frontend/docker-compose.yml

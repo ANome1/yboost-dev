@@ -7,7 +7,18 @@ API simple de recettes du monde, faite avec Python (FastAPI) et Postgres.
 - Filtres par catégorie (entrée, plat, dessert, boisson) et par régime (végétarien, vegan, sans gluten…)
 - Créer, modifier et supprimer une recette
 
-## Lancer l'API
+## Lancer tout le projet (front + API)
+
+À la racine du projet :
+
+```bash
+docker compose up --build
+```
+
+- Site : http://localhost:5173
+- API : http://localhost:8000 (documentation : http://localhost:8000/docs)
+
+## Lancer l'API seule
 
 ```bash
 cd backend

@@ -1,24 +1,27 @@
 import { Link } from 'react-router'
-import type { Recipe } from '@/data'
+import type { Recipe } from '@/api'
 
 type Props = {
   recipe: Recipe
 }
 
 function RecipeCard({ recipe }: Props) {
+  const totalTime = recipe.temps_preparation_min + recipe.temps_cuisson_min
+
   return (
     <Link
       to={`/recette/${recipe.id}`}
       className="block rounded-xl border border-orange-100 bg-white p-4 shadow-sm hover:shadow-md"
     >
-      <div className="mb-2 text-3xl">{recipe.flag}</div>
-      <h2 className="font-semibold">{recipe.title}</h2>
-      <p className="mb-3 text-sm text-stone-500">{recipe.description}</p>
+      <p className="mb-1 text-xs font-medium uppercase text-orange-600">
+        {recipe.pays} · {recipe.categorie}
+      </p>
+      <h2 className="mb-3 font-semibold">{recipe.titre}</h2>
 
       <div className="flex gap-3 text-xs text-stone-500">
-        <span>⭐ {recipe.rating}</span>
-        <span>⏱ {recipe.time} min</span>
-        <span>{recipe.difficulty}</span>
+        <span>⏱ {totalTime} min</span>
+        <span>👥 {recipe.nb_personnes} pers.</span>
+        <span className="capitalize">{recipe.difficulte}</span>
       </div>
     </Link>
   )

@@ -1,17 +1,35 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { recipes } from '@/data'
+import { API_URL, type Recipe } from '@/api'
 
 function RecipeDetail() {
   // On récupère l'id dans l'URL : /recette/:id
   const { id } = useParams()
-  const recipe = recipes.find((r) => r.id === Number(id))
+
+  // Recette reçue de l'API (null = pas encore chargée)
+  const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [error, setError] = useState(false)
 
   // Note donnée par l'utilisateur (0 = pas encore noté)
   const [myRating, setMyRating] = useState(0)
 
-  if (!recipe) {
+  // On demande la recette à l'API quand la page s'ouvre
+  useEffect(() => {
+    fetch(`${API_URL}/recettes/${id}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('Recette introuvable') // par exemple une erreur 404
+        return res.json()
+      })
+      .then((data: Recipe) => setRecipe(data))
+      .catch(() => setError(true))
+  }, [id])
+
+  if (error) {
     return <p>Recette introuvable. <Link to="/" className="text-orange-600">Retour</Link></p>
+  }
+
+  if (!recipe) {
+    return <p className="text-stone-500">Chargement...</p>
   }
 
   function share() {
@@ -23,12 +41,23 @@ function RecipeDetail() {
     <div className="rounded-xl bg-white p-6 shadow-sm">
       <Link to="/" className="text-sm text-orange-600 hover:underline">← Retour</Link>
 
-      <div className="mt-4 text-4xl">{recipe.flag}</div>
-      <h1 className="text-3xl font-bold">{recipe.title}</h1>
-      <p className="mb-4 text-stone-500">
-        {recipe.country} · ⏱ {recipe.time} min · {recipe.difficulty} · ⭐ {recipe.rating} ({recipe.votes} avis)
+      <p className="mt-4 text-sm font-medium uppercase text-orange-600">
+        {recipe.pays} · {recipe.categorie}
       </p>
-      <p className="mb-6">{recipe.description}</p>
+      <h1 className="text-3xl font-bold">{recipe.titre}</h1>
+      <p className="mb-4 text-stone-500">
+        Préparation {recipe.temps_preparation_min} min · Cuisson {recipe.temps_cuisson_min} min ·{' '}
+        {recipe.nb_personnes} personnes · <span className="capitalize">{recipe.difficulte}</span>
+      </p>
+
+      {/* Tags : végétarien, sans gluten, épicé... */}
+      <div className="mb-6 flex flex-wrap gap-2">
+        {recipe.tags.map((tag) => (
+          <span key={tag} className="rounded-full bg-orange-100 px-3 py-1 text-xs text-orange-700">
+            {tag}
+          </span>
+        ))}
+      </div>
 
       {/* Actions : partage, note */}
       <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -51,14 +80,16 @@ function RecipeDetail() {
           <h2 className="mb-2 text-lg font-semibold">Ingrédients</h2>
           <ul className="list-inside list-disc">
             {recipe.ingredients.map((ingredient) => (
-              <li key={ingredient}>{ingredient}</li>
+              <li key={ingredient.nom}>
+                {ingredient.nom} : {ingredient.quantite}
+              </li>
             ))}
           </ul>
         </div>
         <div>
           <h2 className="mb-2 text-lg font-semibold">Préparation</h2>
           <ol className="list-inside list-decimal">
-            {recipe.steps.map((step) => (
+            {recipe.etapes.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
