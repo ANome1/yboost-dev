@@ -1,6 +1,6 @@
 # yboost-dev
 
-API simple de recettes du monde, faite avec Python (FastAPI) et SQLite.
+API simple de recettes du monde, faite avec Python (FastAPI) et Postgres.
 
 - 50 recettes de 40 pays, remplies automatiquement au premier démarrage
 - Recherche par nom, ingrédient ou pays
@@ -11,10 +11,7 @@ API simple de recettes du monde, faite avec Python (FastAPI) et SQLite.
 
 ```bash
 cd backend
-py -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+docker compose up --build
 ```
 
 L'API tourne sur http://localhost:8000 et la documentation interactive sur http://localhost:8000/docs.
@@ -35,7 +32,7 @@ Avec l'API lancée :
 
 ```bash
 cd backend
-py client.py
+docker compose exec api python client.py
 ```
 
 Le fichier `backend/client.py` contient des fonctions simples (`lister_recettes`, `obtenir_recette`, `creer_recette`, `modifier_recette`, `supprimer_recette`).
@@ -43,7 +40,7 @@ Le fichier `backend/client.py` contient des fonctions simples (`lister_recettes`
 ## Structure
 
 ```
-backend/    API FastAPI + base SQLite
+backend/    API FastAPI + base Postgres
 frontend/   interface web
 ```
 

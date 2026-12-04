@@ -4,7 +4,6 @@ URL = "http://localhost:8000"
 
 
 def lister_recettes(**filtres):
-    # filtres possibles : pays, categorie, difficulte, regime, recherche
     reponse = requests.get(f"{URL}/recettes", params=filtres)
     reponse.raise_for_status()
     return reponse.json()
@@ -32,9 +31,7 @@ def supprimer_recette(id):
     reponse = requests.delete(f"{URL}/recettes/{id}")
     reponse.raise_for_status()
 
-
 if __name__ == "__main__":
-    # il faut que l'API soit démarrée (uvicorn app.main:app)
     recettes = lister_recettes()
     print("Nombre de recettes :", len(recettes))
 
