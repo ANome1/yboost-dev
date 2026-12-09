@@ -1,5 +1,9 @@
+import hashlib
+import hmac
 import json
 import os
+import secrets
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
@@ -9,6 +13,9 @@ from psycopg.types.json import Jsonb
 FICHIER_RECETTES = Path(__file__).parent / "recettes.json"
 
 URL = os.environ.get("DATABASE_URL", "postgresql://yboost:yboost@localhost:5432/yboost")
+
+ITERATIONS = 200000
+DUREE_SESSION = timedelta(days=7)
 
 COLONNES_JSON = ["ingredients", "etapes", "tags"]
 COLONNES = [
@@ -65,6 +72,25 @@ def initialiser():
     with connexion() as conn:
         conn.execute(
             """
+            CREATE TABLE IF NOT EXISTS utilisateurs (
+                id SERIAL PRIMARY KEY,
+                email TEXT NOT NULL UNIQUE,
+                mot_de_passe_hash TEXT NOT NULL,
+                cree_le TIMESTAMPTZ NOT NULL DEFAULT now()
+            )
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS sessions (
+                jeton TEXT PRIMARY KEY,
+                utilisateur_id INTEGER NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+                expire_le TIMESTAMPTZ NOT NULL
+            )
+            """
+        )
+        conn.execute(
+            """
             CREATE TABLE IF NOT EXISTS recettes (
                 id SERIAL PRIMARY KEY,
                 titre TEXT NOT NULL,
@@ -87,3 +113,66 @@ def initialiser():
                     f"VALUES ({', '.join(f'%({c})s' for c in COLONNES)})",
                     vers_ligne({"tags": [], **recette}),
                 )
+
+
+def hacher_mot_de_passe(mdp):
+    sel = os.urandom(16)
+    h = hashlib.pbkdf2_hmac("sha256", mdp.encode("utf-8"), sel, ITERATIONS)
+    return f"{sel.hex()}${h.hex()}"
+
+
+def verifier_mot_de_passe(mdp, stocke):
+    try:
+        sel_hex, hash_hex = stocke.split("$")
+        sel = bytes.fromhex(sel_hex)
+        attendu = bytes.fromhex(hash_hex)
+    except ValueError:
+        return False
+    h = hashlib.pbkdf2_hmac("sha256", mdp.encode("utf-8"), sel, ITERATIONS)
+    return hmac.compare_digest(h, attendu)
+
+
+def creer_utilisateur(email, mot_de_passe):
+    email = email.strip().lower()
+    try:
+        with connexion() as conn:
+            return conn.execute(
+                "INSERT INTO utilisateurs (email, mot_de_passe_hash) VALUES (%s, %s) "
+                "RETURNING id, email, cree_le",
+                (email, hacher_mot_de_passe(mot_de_passe)),
+            ).fetchone()
+    except psycopg.errors.UniqueViolation:
+        return None
+
+
+def utilisateur_par_email(email):
+    with connexion() as conn:
+        return conn.execute(
+            "SELECT id, email, mot_de_passe_hash, cree_le FROM utilisateurs WHERE email = %s",
+            (email.strip().lower(),),
+        ).fetchone()
+
+
+def creer_session(utilisateur_id):
+    jeton = secrets.token_urlsafe(32)
+    with connexion() as conn:
+        conn.execute(
+            "INSERT INTO sessions (jeton, utilisateur_id, expire_le) VALUES (%s, %s, %s)",
+            (jeton, utilisateur_id, datetime.now(timezone.utc) + DUREE_SESSION),
+        )
+    return jeton
+
+
+def utilisateur_par_session(jeton):
+    with connexion() as conn:
+        return conn.execute(
+            "SELECT u.id, u.email, u.cree_le FROM sessions s "
+            "JOIN utilisateurs u ON u.id = s.utilisateur_id "
+            "WHERE s.jeton = %s AND s.expire_le > now()",
+            (jeton,),
+        ).fetchone()
+
+
+def supprimer_session(jeton):
+    with connexion() as conn:
+        conn.execute("DELETE FROM sessions WHERE jeton = %s", (jeton,))
