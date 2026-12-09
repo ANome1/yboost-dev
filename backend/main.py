@@ -1,12 +1,15 @@
+import os
 import unicodedata
 from contextlib import asynccontextmanager
 from typing import Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Cookie, Depends, FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 
 import db
-from models import Recette, RecetteCreate, RecetteUpdate
+from models import Connexion, Recette, RecetteCreate, RecetteUpdate, Utilisateur, UtilisateurCreate
+
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "false") == "true"
 
 
 @asynccontextmanager
@@ -20,6 +23,7 @@ app = FastAPI(title="yboost - API Recettes du monde", version="0.3.0", lifespan=
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -35,6 +39,13 @@ def recette_ou_404(id):
     if recette is None:
         raise HTTPException(status_code=404, detail="Recette non trouvée")
     return recette
+
+
+def utilisateur_connecte(session: Optional[str] = Cookie(None)):
+    utilisateur = db.utilisateur_par_session(session) if session else None
+    if utilisateur is None:
+        raise HTTPException(status_code=401, detail="Non connecté")
+    return utilisateur
 
 
 @app.get("/health")
@@ -100,3 +111,40 @@ def modifier_recette(id: int, changements: RecetteUpdate):
 def supprimer_recette(id: int):
     recette_ou_404(id)
     db.supprimer(id)
+
+
+@app.post("/auth/inscription", response_model=Utilisateur, status_code=201)
+def inscription(donnees: UtilisateurCreate):
+    utilisateur = db.creer_utilisateur(donnees.email, donnees.mot_de_passe)
+    if utilisateur is None:
+        raise HTTPException(status_code=409, detail="Email déjà utilisé")
+    return utilisateur
+
+
+@app.post("/auth/connexion", response_model=Utilisateur)
+def connexion(donnees: Connexion, response: Response):
+    utilisateur = db.utilisateur_par_email(donnees.email)
+    if utilisateur is None or not db.verifier_mot_de_passe(donnees.mot_de_passe, utilisateur["mot_de_passe_hash"]):
+        raise HTTPException(status_code=401, detail="Identifiants invalides")
+    response.set_cookie(
+        "session",
+        db.creer_session(utilisateur["id"]),
+        httponly=True,
+        samesite="lax",
+        secure=COOKIE_SECURE,
+        max_age=int(db.DUREE_SESSION.total_seconds()),
+        path="/",
+    )
+    return utilisateur
+
+
+@app.get("/auth/moi", response_model=Utilisateur)
+def moi(utilisateur=Depends(utilisateur_connecte)):
+    return utilisateur
+
+
+@app.post("/auth/deconnexion", status_code=204)
+def deconnexion(response: Response, session: Optional[str] = Cookie(None)):
+    if session:
+        db.supprimer_session(session)
+    response.delete_cookie("session", path="/", httponly=True, samesite="lax", secure=COOKIE_SECURE)

@@ -16,6 +16,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://yboost:yboost@db:5432/yboost
+      COOKIE_SECURE: "false"
     ports:
       - "8000:8000"
     depends_on:

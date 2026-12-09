@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -39,3 +40,19 @@ class RecetteUpdate(BaseModel):
     ingredients: Optional[list[Ingredient]] = None
     etapes: Optional[list[str]] = None
     tags: Optional[list[str]] = None
+
+
+class UtilisateurCreate(BaseModel):
+    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    mot_de_passe: str = Field(min_length=8)
+
+
+class Connexion(BaseModel):
+    email: str
+    mot_de_passe: str
+
+
+class Utilisateur(BaseModel):
+    id: int
+    email: str
+    cree_le: datetime
