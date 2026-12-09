@@ -1,1 +1,20 @@
 @import "tailwindcss";
+
+/* Les couleurs et les polices du site, façon journal d'époque (classes : bg-papier, text-encre, font-cursive...) */
+@theme {
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-cursive: "Playwrite FR Moderne", cursive; /* titre du journal et gros titres */
+
+  --color-papier: #f4ead5;       /* fond de page : papier journal jauni */
+  --color-papier-fonce: #ecd7a6; /* fond des encadrés, couleur safran */
+  --color-encre: #2b1e16;        /* texte, filets, bordures : encre brune */
+  --color-gris: #6a5444;         /* texte secondaire */
+  --color-trait: #d2bf98;        /* filets fins entre les articles */
+  --color-paprika: #a8341b;      /* la seule couleur vive : lettrine, numéros d'étapes, étoiles, erreurs */
+}
+
+/* Contour bien visible quand on navigue au clavier */
+:focus-visible {
+  outline: 2px solid var(--color-paprika);
+  outline-offset: 2px;
+}

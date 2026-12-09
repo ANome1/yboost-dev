@@ -13,6 +13,9 @@ function RecipeDetail() {
   // Note donnée par l'utilisateur (0 = pas encore noté)
   const [myRating, setMyRating] = useState(0)
 
+  // Devient true quand le lien a été copié
+  const [copied, setCopied] = useState(false)
+
   // On demande la recette à l'API quand la page s'ouvre
   useEffect(() => {
     fetch(`${API_URL}/recettes/${id}`)
@@ -25,77 +28,87 @@ function RecipeDetail() {
   }, [id])
 
   if (error) {
-    return <p>Recette introuvable. <Link to="/" className="text-orange-600">Retour</Link></p>
+    return (
+      <p>
+        Cette recette n'existe pas ou a été supprimée.{' '}
+        <Link to="/" className="underline">Voir toutes les recettes</Link>
+      </p>
+    )
   }
 
   if (!recipe) {
-    return <p className="text-stone-500">Chargement...</p>
+    return <p className="text-gris">Chargement de la recette…</p>
   }
 
   function share() {
     navigator.clipboard.writeText(window.location.href)
-    alert('Lien copié !')
+    setCopied(true)
   }
 
   return (
-    <div className="rounded-xl bg-white p-6 shadow-sm">
-      <Link to="/" className="text-sm text-orange-600 hover:underline">← Retour</Link>
+    <article>
+      <Link to="/" className="text-base hover:underline">← Toutes les recettes</Link>
 
-      <p className="mt-4 text-sm font-medium uppercase text-orange-600">
-        {recipe.pays} · {recipe.categorie}
-      </p>
-      <h1 className="text-3xl font-bold">{recipe.titre}</h1>
-      <p className="mb-4 text-stone-500">
-        Préparation {recipe.temps_preparation_min} min · Cuisson {recipe.temps_cuisson_min} min ·{' '}
-        {recipe.nb_personnes} personnes · <span className="capitalize">{recipe.difficulte}</span>
+      <h1 className="mt-6 border-t-2 border-encre pt-4 font-cursive text-4xl leading-normal sm:text-6xl sm:leading-normal">
+        {recipe.titre}
+      </h1>
+
+      {/* Le chapô : l'essentiel en une phrase */}
+      <p className="mt-4 text-xl font-bold leading-relaxed">
+        {recipe.pays}, pour {recipe.nb_personnes} personnes. {recipe.temps_preparation_min} min de préparation,{' '}
+        {recipe.temps_cuisson_min > 0 ? `${recipe.temps_cuisson_min} min de cuisson` : 'sans cuisson'}, niveau {recipe.difficulte}.
       </p>
 
-      {/* Tags : végétarien, sans gluten, épicé... */}
-      <div className="mb-6 flex flex-wrap gap-2">
-        {recipe.tags.map((tag) => (
-          <span key={tag} className="rounded-full bg-orange-100 px-3 py-1 text-xs text-orange-700">
-            {tag}
-          </span>
-        ))}
-      </div>
+      <p className="mt-3 text-base text-gris">Mots-clés : {recipe.tags.join(', ')}</p>
 
       {/* Actions : partage, note */}
-      <div className="mb-6 flex flex-wrap items-center gap-2">
-        <button onClick={share} className="rounded-lg border border-orange-300 px-4 py-2 hover:bg-orange-50">
-          🔗 Partager
+      <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3 border-y border-encre py-3">
+        <button onClick={share} className="border border-encre px-4 py-1.5 hover:bg-encre hover:text-papier">
+          {copied ? 'Lien copié' : 'Copier le lien'}
         </button>
 
-        <div className="sm:ml-auto">
-          <span className="text-sm text-stone-500">Votre note : </span>
+        <div className="flex items-center gap-2">
+          <span className="text-gris">Votre note</span>
           {[1, 2, 3, 4, 5].map((star) => (
-            <button key={star} onClick={() => setMyRating(star)} className="text-2xl text-amber-400">
+            <button
+              key={star}
+              onClick={() => setMyRating(star)}
+              aria-label={`Noter ${star} sur 5`}
+              className="text-3xl leading-none text-paprika"
+            >
               {star <= myRating ? '★' : '☆'}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <div>
-          <h2 className="mb-2 text-lg font-semibold">Ingrédients</h2>
-          <ul className="list-inside list-disc">
+      <div className="mt-8 grid gap-10 md:grid-cols-[2fr_1fr]">
+        {/* L'encadré des ingrédients : à droite sur grand écran, en premier sur mobile */}
+        <aside className="self-start border border-encre bg-papier-fonce p-5 md:order-last">
+          <h2 className="mb-2 font-cursive text-2xl leading-normal">Ingrédients</h2>
+          <ul>
             {recipe.ingredients.map((ingredient) => (
-              <li key={ingredient.nom}>
-                {ingredient.nom} : {ingredient.quantite}
+              <li key={ingredient.nom} className="flex justify-between gap-4 border-t border-encre/20 py-2">
+                <span>{ingredient.nom}</span>
+                <span className="text-right font-bold">{ingredient.quantite}</span>
               </li>
             ))}
           </ul>
-        </div>
-        <div>
-          <h2 className="mb-2 text-lg font-semibold">Préparation</h2>
-          <ol className="list-inside list-decimal">
-            {recipe.etapes.map((step) => (
-              <li key={step}>{step}</li>
+        </aside>
+
+        {/* Le corps de l'article : les étapes, numérotées en paprika */}
+        <section>
+          <h2 className="mb-2 font-cursive text-2xl leading-normal">Préparation</h2>
+          <ol>
+            {recipe.etapes.map((step, index) => (
+              <li key={step} className="mb-4 text-xl leading-relaxed">
+                <span className="font-bold text-paprika">{index + 1}.</span> {step}
+              </li>
             ))}
           </ol>
-        </div>
+        </section>
       </div>
-    </div>
+    </article>
   )
 }
 
